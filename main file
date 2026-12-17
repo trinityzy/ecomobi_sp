@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>EcoMobi SP</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;600;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/d3/7.8.5/d3.min.js"></script>
+<style>
+:root {
+  color-scheme: light;
+  --bg: #F3F6F4; --card: #FFFFFF; --texto: #13201B; --cinza: #5A6B64; --borda: #D6DFDA; --fundo-suave: #EAF0ED;
+  --grade: #E6ECE9; --eixo: #A9B8B1; --verde: #0F8F7E; --verde-texto: #1E7A4C; --vermelho: #C8372D; --laranja: #C7791A;
+  --neutro: #A7B8B0; --botao-texto: #FFFFFF;
+  --fonte: "Public Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  padding-top: env(safe-area-inset-top, 0px); padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0F1714; --card: #17221E; --texto: #E6EEEA; --cinza: #9FB0A9; --borda: #2A3933; --fundo-suave: #1E2B26;
+    --grade: #22302B; --eixo: #4C5E57; --verde: #3CC2AE; --verde-texto: #5CC98E; --vermelho: #EF6A5F; --laranja: #E9A24A;
+    --neutro: #5D7269; --botao-texto: #0F1714;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0F1714; --card: #17221E; --texto: #E6EEEA; --cinza: #9FB0A9; --borda: #2A3933; --fundo-suave: #1E2B26;
+  --grade: #22302B; --eixo: #4C5E57; --verde: #3CC2AE; --verde-texto: #5CC98E; --vermelho: #EF6A5F; --laranja: #E9A24A;
+  --neutro: #5D7269; --botao-texto: #0F1714;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--texto); font-family: var(--fonte); font-size: 17px; line-height: 1.5; }
+.pagina { max-width: 900px; margin: 0 auto; padding: 32px 20px 56px; display: flex; flex-direction: column; gap: 20px; }
+h1 { font-size: 2rem; margin: 0; line-height: 1.2; }
+.subtitulo { margin: 6px 0 0; font-size: 1.1rem; color: var(--cinza); }
+.aviso { margin: 10px 0 0; font-size: .85rem; color: var(--cinza); }
+
+.numeros { display: grid; grid-template-columns: repeat(auto-fit, minmax(14rem, 1fr)); gap: 14px; }
+.card { background: var(--card); border: 1px solid var(--borda); border-radius: 12px; padding: 20px; min-width: 0; }
+.numero h3 { margin: 0; font-size: .95rem; }
+.valor { font-size: 2.2rem; font-weight: 700; line-height: 1.2; margin: 4px 0; font-variant-numeric: tabular-nums; }
+.valor small { font-size: 1rem; font-weight: 400; color: var(--cinza); }
+.explica { margin: 0; font-size: .88rem; color: var(--cinza); }
+.fonte { margin: 8px 0 0; font-size: .8rem; color: var(--cinza); }
+.ruim { color: var(--vermelho); } .bom { color: var(--verde-texto); }
+
+.card h2 { margin: 0; font-size: 1.3rem; }
+.resposta { margin: 8px 0 14px; font-size: 1.05rem; }
+.resposta b { font-weight: 700; }
+.botoes { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+button, select, input { font: inherit; font-size: .95rem; color: var(--texto); background: var(--card); border: 1px solid var(--borda); border-radius: 8px; padding: 8px 12px; min-height: 44px; }
+button { cursor: pointer; }
+button:hover, select:hover { border-color: var(--eixo); }
+button[aria-pressed="true"] { background: var(--verde); border-color: var(--verde); color: var(--botao-texto); font-weight: 600; }
+:focus-visible { outline: 2px solid var(--verde); outline-offset: 2px; }
+.legenda { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: .88rem; color: var(--cinza); margin-bottom: 8px; }
+.legenda span { display: inline-flex; align-items: center; gap: 6px; }
+.cor { width: 12px; height: 12px; border-radius: 3px; display: inline-block; }
+.traco { width: 16px; height: 0; border-top: 2px dashed; display: inline-block; }
+.grafico { position: relative; width: 100%; min-height: 160px; }
+.grafico svg { display: block; overflow: visible; }
+.eixo text { fill: var(--cinza); font-size: 12.5px; font-family: var(--fonte); }
+.eixo path, .eixo line { stroke: var(--eixo); }
+.linhas line { stroke: var(--grade); } .linhas path { display: none; }
+.rotulo { fill: var(--texto); font-size: 14px; font-family: var(--fonte); }
+.rotulo-cinza { fill: var(--cinza); font-size: 12.5px; font-family: var(--fonte); font-variant-numeric: tabular-nums; }
+
+.simulador { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr)); gap: 24px; margin-top: 14px; }
+.campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(10rem, 1fr)); gap: 14px; align-content: start; }
+.campos label { display: flex; flex-direction: column; gap: 4px; font-size: .88rem; font-weight: 600; }
+.resultado { background: var(--fundo-suave); border-radius: 10px; padding: 18px; }
+.resultado p { margin: 0 0 10px; font-size: 1.1rem; }
+.resultado b { font-size: 1.4rem; }
+
+details summary { cursor: pointer; font-weight: 600; }
+details h3 { font-size: 1rem; margin: 16px 0 6px; }
+details ul { margin: 6px 0; padding-left: 1.2rem; color: var(--cinza); font-size: .92rem; }
+details a { color: var(--verde); }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; }
+th, td { text-align: left; padding: 7px 10px; border-bottom: 1px solid var(--borda); }
+th { color: var(--cinza); }
+.num { text-align: right; }
+footer { font-size: .85rem; color: var(--cinza); }
+@media (max-width: 560px) {
+  body { font-size: 16px; } .pagina { padding: 20px 14px 40px; } .card { padding: 16px; }
+}
+</style>
+</head>
+<body>
+<div class="pagina">
+  <header>
+    <h1>EcoMobi SP</h1>
+    <p class="subtitulo">Emissões de CO₂ do transporte na Grande São Paulo</p>
+    <p class="aviso">Dados oficiais do Metrô (Pesquisa Origem e Destino), da CETESB e da Prefeitura de São Paulo. A fonte de cada número está no fim da página.</p>
+  </header>
+
+  <section class="numeros" aria-label="Números principais">
+    <div class="card numero">
+      <h3>CO₂ do transporte na cidade de SP</h3>
+      <div class="valor"><span id="n-co2">-</span> <small>milhões de toneladas</small></div>
+      <p class="explica" id="n-co2-texto">-</p>
+      <p class="fonte">Prefeitura de São Paulo</p>
+    </div>
+    <div class="card numero">
+      <h3>Viagens sem carro ou moto</h3>
+      <div class="valor bom" id="n-limpas">-</div>
+      <p class="explica" id="n-limpas-texto">-</p>
+      <p class="fonte">Metrô, Pesquisa OD</p>
+    </div>
+    <div class="card numero">
+      <h3>Poluição do ar</h3>
+      <div class="valor ruim"><span id="n-ar">-</span> <small>vezes o limite da OMS</small></div>
+      <p class="explica" id="n-ar-texto">-</p>
+      <p class="fonte">CETESB, 2024</p>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Como as pessoas se deslocam na Grande SP?</h2>
+    <p class="resposta" id="r-viagens">-</p>
+    <div class="botoes" id="f-ano" role="group" aria-label="Ano da pesquisa">
+      <button type="button" data-ano="2023">2023</button>
+      <button type="button" data-ano="2017">2017</button>
+    </div>
+    <div class="legenda">
+      <span><i class="cor" style="background:var(--vermelho)"></i>Carro, moto, táxi e aplicativo</span>
+      <span><i class="cor" style="background:var(--verde)"></i>Transporte coletivo, a pé e bicicleta</span>
+    </div>
+    <div class="grafico" id="g-viagens"></div>
+  </section>
+
+  <section class="card">
+    <h2>Qual tipo de veículo emite mais CO₂?</h2>
+    <p class="resposta" id="r-veiculos">-</p>
+    <div class="grafico" id="g-veiculos"></div>
+  </section>
+
+  <section class="card">
+    <h2>As emissões do transporte estão caindo?</h2>
+    <p class="resposta" id="r-anos">-</p>
+    <div class="grafico" id="g-anos"></div>
+  </section>
+
+  <section class="card">
+    <h2>Onde o ar está mais poluído?</h2>
+    <p class="resposta" id="r-ar">-</p>
+    <div class="botoes" id="f-local" role="group" aria-label="Locais">
+      <button type="button" data-local="todos">Todos os locais</button>
+      <button type="button" data-local="capital">Cidade de São Paulo</button>
+      <button type="button" data-local="outras">Outras cidades</button>
+    </div>
+    <div class="legenda">
+      <span><i class="cor" style="background:var(--vermelho)"></i>Acima do padrão do estado</span>
+      <span><i class="cor" style="background:var(--neutro)"></i>Dentro do padrão do estado</span>
+      <span><i class="traco" style="border-color:var(--laranja)"></i>Padrão do estado (17)</span>
+      <span><i class="traco" style="border-color:var(--verde)"></i>Limite da OMS (5)</span>
+    </div>
+    <div class="grafico" id="g-ar"></div>
+  </section>
+
+  <section class="card">
+    <h2>Simulador: e se você trocasse de transporte?</h2>
+    <div class="simulador">
+      <div class="campos">
+        <label>Distância da ida (km)<input id="s-dist" type="number" min="1" max="100" step="1" value="10" inputmode="numeric"></label>
+        <label>Dias por semana<input id="s-dias" type="number" min="1" max="7" step="1" value="5" inputmode="numeric"></label>
+        <label>Como você vai hoje<select id="s-de"></select></label>
+        <label>Como poderia ir<select id="s-para"></select></label>
+      </div>
+      <div class="resultado" aria-live="polite">
+        <p id="s-texto">-</p>
+        <div class="grafico" id="g-sim" style="min-height:90px"></div>
+      </div>
+    </div>
+  </section>
+
+  <details class="card">
+    <summary>Fontes e como os números foram calculados</summary>
+    <h3>Fontes</h3>
+    <ul>
+      <li>Viagens por dia: Metrô de São Paulo, <a href="https://transparencia.metrosp.com.br/node/5383/download">Pesquisa Origem e Destino 2023, relatório síntese</a> (Grande São Paulo, 2017 e 2023).</li>
+      <li>CO₂ por tipo de veículo: CETESB, <a href="https://cetesb.sp.gov.br/veicular/wp-content/uploads/sites/6/2024/04/Relatorio-emissoes-veiculares-2022.pdf">Emissões Veiculares no Estado de São Paulo 2022</a>, tabela da Região Metropolitana (CO₂ equivalente).</li>
+      <li>Emissões por ano: inventários de gases de efeito estufa da Prefeitura de São Paulo (2010 a 2023, apenas a capital).</li>
+      <li>Qualidade do ar: CETESB, <a href="https://cetesb.sp.gov.br/ar/wp-content/uploads/sites/28/2025/07/Boletim-Anual-da-Qualidade-do-Ar-2024.pdf">Boletim Anual da Qualidade do Ar 2024</a> (média anual de MP2,5 por estação).</li>
+      <li>Simulador: Ipea, Texto para Discussão 1606 (2011), emissões de CO₂ por passageiro a cada km.</li>
+    </ul>
+    <h3>Como calculamos</h3>
+    <ul>
+      <li>Viagens sem carro ou moto: ônibus, metrô, trem, outros coletivos, bicicleta e a pé, divididos pelo total de viagens.</li>
+      <li>Simulador: distância × 2 (ida e volta) × dias por semana × 52 semanas × emissão por km do meio de transporte.</li>
+      <li>Árvores: cada árvore absorve em média 22 kg de CO₂ por ano.</li>
+      <li>Os dados são de anos diferentes porque cada órgão publica em um calendário próprio. Usamos sempre o ano mais recente disponível.</li>
+    </ul>
+    <table>
+      <thead><tr><th>Meio de transporte</th><th class="num">Gramas de CO₂ por passageiro a cada km</th></tr></thead>
+      <tbody id="t-fatores"></tbody>
+    </table>
+  </details>
+
+  <footer>Projeto A3 de Engenharia de Software. Luan Felipe Silva Rachel e João Pedro Grejo Cavalcante de Souza.</footer>
+</div>
+
+<script>
+// Dados oficiais (os mesmos dos arquivos CSV da pasta data/)
+const DADOS = {"viagens":[{"ano":"2023","modo":"Automóvel","viagens_mil":10455.0},{"ano":"2023","modo":"Táxi e aplicativo","viagens_mil":1112.0},{"ano":"2023","modo":"Moto","viagens_mil":1234.0},{"ano":"2023","modo":"Ônibus","viagens_mil":5656.0},{"ano":"2023","modo":"Metrô","viagens_mil":2774.0},{"ano":"2023","modo":"Trem","viagens_mil":1080.0},{"ano":"2023","modo":"Outros coletivos (escolar e fretado)","viagens_mil":2754.0},{"ano":"2023","modo":"Outros individuais","viagens_mil":68.0},{"ano":"2023","modo":"A pé","viagens_mil":10056.0},{"ano":"2023","modo":"Bicicleta","viagens_mil":471.0},{"ano":"2017","modo":"Automóvel","viagens_mil":11341.0},{"ano":"2017","modo":"Táxi e aplicativo","viagens_mil":468.0},{"ano":"2017","modo":"Moto","viagens_mil":1064.0},{"ano":"2017","modo":"Ônibus","viagens_mil":8304.0},{"ano":"2017","modo":"Metrô","viagens_mil":3400.0},{"ano":"2017","modo":"Trem","viagens_mil":1245.0},{"ano":"2017","modo":"Outros coletivos (escolar e fretado)","viagens_mil":2346.0},{"ano":"2017","modo":"Outros individuais","viagens_mil":112.0},{"ano":"2017","modo":"A pé","viagens_mil":13350.0},{"ano":"2017","modo":"Bicicleta","viagens_mil":377.0}],"emissoes_cidade":[{"ano":"2010","transporte_mil_t":8360.0,"total_mil_t":13365.0},{"ano":"2011","transporte_mil_t":9209.0,"total_mil_t":13643.0},{"ano":"2012","transporte_mil_t":9827.0,"total_mil_t":15420.0},{"ano":"2013","transporte_mil_t":9680.0,"total_mil_t":16247.0},{"ano":"2014","transporte_mil_t":9858.0,"total_mil_t":17525.0},{"ano":"2015","transporte_mil_t":9128.0,"total_mil_t":16030.0},{"ano":"2016","transporte_mil_t":9327.0,"total_mil_t":14911.0},{"ano":"2017","transporte_mil_t":9577.0,"total_mil_t":15418.0},{"ano":"2018","transporte_mil_t":8470.0,"total_mil_t":13747.0},{"ano":"2019","transporte_mil_t":8211.0,"total_mil_t":13445.0},{"ano":"2020","transporte_mil_t":6920.0,"total_mil_t":11628.0},{"ano":"2021","transporte_mil_t":7595.0,"total_mil_t":13858.0},{"ano":"2022","transporte_mil_t":7344.0,"total_mil_t":11436.0},{"ano":"2023","transporte_mil_t":7263.0,"total_mil_t":11263.0}],"emissoes_veiculos":[{"categoria":"Automóveis","co2_mil_t":6130.0},{"categoria":"Caminhões","co2_mil_t":3016.0},{"categoria":"Comerciais leves","co2_mil_t":2124.0},{"categoria":"Ônibus","co2_mil_t":1980.0},{"categoria":"Motocicletas","co2_mil_t":369.0}],"qualidade_ar":[{"estacao":"Capão Redondo","municipio":"São Paulo","mp25":18},{"estacao":"Carapicuíba","municipio":"Carapicuíba","mp25":19},{"estacao":"Cerqueira César","municipio":"São Paulo","mp25":18},{"estacao":"Cidade Universitária (USP)","municipio":"São Paulo","mp25":17},{"estacao":"Congonhas","municipio":"São Paulo","mp25":19},{"estacao":"Grajaú-Parelheiros","municipio":"São Paulo","mp25":18},{"estacao":"Guarulhos (Paço Municipal)","municipio":"Guarulhos","mp25":19},{"estacao":"Guarulhos (Pimentas)","municipio":"Guarulhos","mp25":18},{"estacao":"Ibirapuera","municipio":"São Paulo","mp25":16},{"estacao":"Interlagos","municipio":"São Paulo","mp25":16},{"estacao":"Itaim Paulista","municipio":"São Paulo","mp25":18},{"estacao":"Itaquera","municipio":"São Paulo","mp25":12},{"estacao":"Marginal Tietê (Ponte dos Remédios)","municipio":"São Paulo","mp25":23},{"estacao":"Mauá","municipio":"Mauá","mp25":16},{"estacao":"Mooca","municipio":"São Paulo","mp25":16},{"estacao":"Nossa Senhora do Ó","municipio":"São Paulo","mp25":16},{"estacao":"Osasco","municipio":"Osasco","mp25":22},{"estacao":"Parque Dom Pedro II","municipio":"São Paulo","mp25":20},{"estacao":"Perus","municipio":"São Paulo","mp25":17},{"estacao":"Pico do Jaraguá","municipio":"São Paulo","mp25":14},{"estacao":"Pinheiros","municipio":"São Paulo","mp25":17},{"estacao":"São Bernardo do Campo (Centro)","municipio":"São Bernardo do Campo","mp25":16},{"estacao":"Santana","municipio":"São Paulo","mp25":18},{"estacao":"Santo Amaro","municipio":"São Paulo","mp25":18},{"estacao":"Taboão da Serra","municipio":"Taboão da Serra","mp25":13}],"fatores":[{"modo":"Carro","g_co2_por_passageiro_km":126.8},{"modo":"Moto","g_co2_por_passageiro_km":71.1},{"modo":"Ônibus","g_co2_por_passageiro_km":16.0},{"modo":"Metrô ou trem","g_co2_por_passageiro_km":3.5},{"modo":"Bicicleta","g_co2_por_passageiro_km":0.0},{"modo":"A pé","g_co2_por_passageiro_km":0.0}]};
+
+// Constantes e formatação
+const fmt = d3.formatLocale({ decimal: ',', thousands: '.', grouping: [3], currency: ['R$', ''] });
+const f0 = fmt.format(',.0f'), f1 = fmt.format(',.1f');
+const LIMITE_OMS = 5, PADRAO_ESTADO = 17, MEDIA_RMSP_2024 = 18, KG_POR_ARVORE = 22, SEMANAS = 52;
+const INDIVIDUAIS = ['Automóvel', 'Táxi e aplicativo', 'Moto', 'Outros individuais'];
+const COM_ARTIGO = { 'Carro': 'o carro', 'Moto': 'a moto', 'Ônibus': 'o ônibus', 'Metrô ou trem': 'o metrô ou trem', 'Bicicleta': 'a bicicleta', 'A pé': 'a caminhada' };
+const COM_PELO = { 'Carro': 'pelo carro', 'Moto': 'pela moto', 'Ônibus': 'pelo ônibus', 'Metrô ou trem': 'pelo metrô ou trem', 'Bicicleta': 'pela bicicleta', 'A pé': 'pela caminhada' };
+const NOME_MODO = { 'Automóvel': 'o automóvel', 'A pé': 'andar a pé', 'Ônibus': 'o ônibus', 'Metrô': 'o metrô' };
+const kg = v => f0(v) + ' kg';
+const milhoes = mil => f1(mil / 1000);
+
+// Escolhas do usuário
+const estado = { ano: '2023', local: 'todos' };
+
+// Funções de apoio
+const $ = id => document.getElementById(id);
+const soma = (linhas, campo) => d3.sum(linhas, r => r[campo]);
+function escreverFrase(id, partes) {
+  // partes em posição ímpar ficam em negrito
+  const el = $(id); el.replaceChildren();
+  partes.forEach((p, i) => { if (i % 2) { const b = document.createElement('b'); b.textContent = p; el.appendChild(b); } else el.appendChild(document.createTextNode(p)); });
+}
+function novoGrafico(el, altura, descricao) {
+  el.replaceChildren();
+  const largura = Math.max(260, el.clientWidth);
+  const svg = d3.select(el).append('svg').attr('width', '100%').attr('height', altura).attr('viewBox', `0 0 ${largura} ${altura}`).attr('role', 'img').attr('aria-label', descricao);
+  return [svg, largura];
+}
+function larguraTexto(svg, textos, classe) {
+  const g = svg.append('g'); let w = 0;
+  textos.forEach(t => { w = Math.max(w, g.append('text').attr('class', classe).text(t).node().getComputedTextLength()); });
+  g.remove(); return w;
+}
+function marcarBotoes(grupo, chave, valor) {
+  $(grupo).querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset[chave] === valor)));
+}
+const viagensDoAno = ano => DADOS.viagens.filter(r => r.ano === ano);
+const percentualSemCarro = ano => { const l = viagensDoAno(ano); return soma(l.filter(r => !INDIVIDUAIS.includes(r.modo)), 'viagens_mil') / soma(l, 'viagens_mil') * 100; };
+
+// Controles
+function montarControles() {
+  $('f-ano').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { estado.ano = b.dataset.ano; desenharViagens(); }));
+  $('f-local').querySelectorAll('button').forEach(b => b.addEventListener('click', () => { estado.local = b.dataset.local; desenharAr(); }));
+  ['s-de', 's-para'].forEach(id => $(id).replaceChildren(...DADOS.fatores.map(m => new Option(m.modo, m.modo))));
+  $('s-de').value = 'Carro'; $('s-para').value = 'Metrô ou trem';
+  ['s-dist', 's-dias', 's-de', 's-para'].forEach(id => $(id).addEventListener('input', desenharSimulador));
+  $('t-fatores').replaceChildren(...DADOS.fatores.map(m => {
+    const tr = document.createElement('tr');
+    const a = document.createElement('td'); a.textContent = m.modo;
+    const b = document.createElement('td'); b.className = 'num'; b.textContent = f1(m.g_co2_por_passageiro_km);
+    tr.append(a, b); return tr;
+  }));
+}
+
+// Números principais
+function desenharNumeros() {
+  const ultimo = DADOS.emissoes_cidade[DADOS.emissoes_cidade.length - 1];
+  $('n-co2').textContent = milhoes(ultimo.transporte_mil_t);
+  $('n-co2-texto').textContent = 'Em ' + ultimo.ano + '. É ' + f0(ultimo.transporte_mil_t / ultimo.total_mil_t * 100) + '% de todas as emissões da cidade.';
+  $('n-limpas').textContent = f0(percentualSemCarro('2023')) + '%';
+  $('n-limpas-texto').textContent = 'De ônibus, metrô, trem, bicicleta ou a pé, na Grande SP em 2023. Em 2017 eram ' + f0(percentualSemCarro('2017')) + '%.';
+  $('n-ar').textContent = f1(MEDIA_RMSP_2024 / LIMITE_OMS);
+  $('n-ar-texto').textContent = 'Poeira fina (MP2,5) na Grande SP: média de ' + MEDIA_RMSP_2024 + ' µg/m³. A OMS recomenda no máximo ' + LIMITE_OMS + '.';
+}
+
+// Gráfico 1: viagens por dia em cada meio de transporte
+function desenharViagens() {
+  marcarBotoes('f-ano', 'ano', estado.ano);
+  const dados = viagensDoAno(estado.ano).slice().sort((a, b) => b.viagens_mil - a.viagens_mil);
+  const total = soma(dados, 'viagens_mil'), maior = dados[0];
+  const onibus = ano => viagensDoAno(ano).find(r => r.modo === 'Ônibus').viagens_mil;
+  const queda = (1 - onibus('2023') / onibus('2017')) * 100;
+  escreverFrase('r-viagens', ['Em ' + estado.ano + ' foram ', milhoes(total) + ' milhões de viagens por dia', '. O meio mais usado foi ' + (NOME_MODO[maior.modo] || maior.modo.toLowerCase()) + ' (' + milhoes(maior.viagens_mil) + ' milhões). De 2017 para 2023, as viagens de ônibus caíram ', f0(queda) + '%', '.']);
+  const alturaLinha = 40;
+  const [svg, L] = novoGrafico($('g-viagens'), dados.length * alturaLinha, 'Viagens por dia em cada meio de transporte na Grande São Paulo em ' + estado.ano);
+  const reserva = larguraTexto(svg, ['13,4 milhões'], 'rotulo-cinza') + 10;
+  const x = d3.scaleLinear().domain([0, d3.max(DADOS.viagens, d => d.viagens_mil)]).range([0, L - reserva]);
+  const g = svg.selectAll('g').data(dados).join('g').attr('transform', (d, i) => `translate(0,${i * alturaLinha})`);
+  g.append('text').attr('class', 'rotulo').attr('y', 14).text(d => d.modo);
+  g.append('rect').attr('y', 19).attr('height', 13).attr('rx', 2).attr('width', d => Math.max(2, x(d.viagens_mil)))
+    .style('fill', d => (INDIVIDUAIS.includes(d.modo) ? 'var(--vermelho)' : 'var(--verde)'));
+  g.append('text').attr('class', 'rotulo-cinza').attr('x', d => Math.max(2, x(d.viagens_mil)) + 6).attr('y', 30)
+    .text(d => (d.viagens_mil >= 1000 ? milhoes(d.viagens_mil) + ' milhões' : f0(d.viagens_mil) + ' mil'));
+}
+
+// Gráfico 2: CO₂ por tipo de veículo
+function desenharVeiculos() {
+  const dados = DADOS.emissoes_veiculos.slice().sort((a, b) => b.co2_mil_t - a.co2_mil_t);
+  const total = soma(dados, 'co2_mil_t');
+  const parte = nome => dados.find(d => d.categoria === nome).co2_mil_t / total * 100;
+  const autos = viagensDoAno('2023').find(r => r.modo === 'Automóvel');
+  escreverFrase('r-veiculos', ['Na Grande SP, os automóveis emitem ', f0(parte('Automóveis')) + '% do CO₂ de todos os veículos', ', mais que caminhões (' + f0(parte('Caminhões')) + '%) e ônibus (' + f0(parte('Ônibus')) + '%). E fazem só ' + f0(autos.viagens_mil / soma(viagensDoAno('2023'), 'viagens_mil') * 100) + '% das viagens das pessoas. Dados de 2022, em mil toneladas.']);
+  const alturaLinha = 40;
+  const [svg, L] = novoGrafico($('g-veiculos'), dados.length * alturaLinha, 'CO₂ emitido por tipo de veículo na Grande São Paulo em 2022');
+  const reserva = larguraTexto(svg, ['6.130 mil t (45%)'], 'rotulo-cinza') + 10;
+  const x = d3.scaleLinear().domain([0, dados[0].co2_mil_t]).range([0, L - reserva]);
+  const g = svg.selectAll('g').data(dados).join('g').attr('transform', (d, i) => `translate(0,${i * alturaLinha})`);
+  g.append('text').attr('class', 'rotulo').attr('y', 14).text(d => d.categoria);
+  g.append('rect').attr('y', 19).attr('height', 13).attr('rx', 2).attr('width', d => Math.max(2, x(d.co2_mil_t)))
+    .style('fill', (d, i) => (i === 0 ? 'var(--vermelho)' : 'var(--neutro)'));
+  g.append('text').attr('class', 'rotulo-cinza').attr('x', d => x(d.co2_mil_t) + 6).attr('y', 30)
+    .text(d => f0(d.co2_mil_t) + ' mil t (' + f0(d.co2_mil_t / total * 100) + '%)');
+}
+
+// Gráfico 3: emissões do transporte por ano (cidade de São Paulo)
+function desenharAnos() {
+  const dados = DADOS.emissoes_cidade;
+  const pico = dados.reduce((a, b) => (b.transporte_mil_t > a.transporte_mil_t ? b : a));
+  const ultimo = dados[dados.length - 1];
+  escreverFrase('r-anos', ['Sim. Na cidade de São Paulo, as emissões do transporte caíram de ', milhoes(pico.transporte_mil_t) + ' milhões de toneladas em ' + pico.ano, ' (o maior valor) para ', milhoes(ultimo.transporte_mil_t) + ' milhões em ' + ultimo.ano, '. A queda mais forte foi em 2020, ano da pandemia.']);
+  const H = 260;
+  const [svg, L] = novoGrafico($('g-anos'), H, 'Emissões de CO₂ do transporte na cidade de São Paulo por ano, em milhões de toneladas');
+  const y = d3.scaleLinear().domain([0, 11000]).range([H - 26, 8]);
+  const ticks = [0, 2000, 4000, 6000, 8000, 10000];
+  const esq = larguraTexto(svg, ['10'], 'eixo') + 12;
+  const x = d3.scaleBand().domain(dados.map(d => d.ano)).range([esq, L]).padding(0.22);
+  svg.append('g').attr('class', 'linhas').attr('transform', `translate(${esq},0)`).call(d3.axisLeft(y).tickValues(ticks).tickSize(-(L - esq)).tickFormat(''));
+  svg.append('g').attr('class', 'eixo').attr('transform', `translate(${esq},0)`).call(d3.axisLeft(y).tickValues(ticks).tickFormat(v => f0(v / 1000)).tickSize(0)).call(g => g.select('.domain').remove());
+  const passo = Math.ceil(dados.length / Math.max(1, Math.floor((L - esq) / 42)));
+  svg.append('g').attr('class', 'eixo').attr('transform', `translate(0,${H - 26})`)
+    .call(d3.axisBottom(x).tickValues(dados.map(d => d.ano).filter((a, i) => (dados.length - 1 - i) % passo === 0)).tickFormat(a => a).tickSize(0).tickPadding(8));
+  svg.append('g').selectAll('rect').data(dados).join('rect')
+    .attr('x', d => x(d.ano)).attr('width', x.bandwidth()).attr('y', d => y(d.transporte_mil_t)).attr('height', d => y(0) - y(d.transporte_mil_t)).attr('rx', 2)
+    .style('fill', d => (d === pico ? 'var(--vermelho)' : d === ultimo ? 'var(--verde)' : 'var(--neutro)'));
+  if (x.bandwidth() > 26) svg.append('g').selectAll('text').data(dados).join('text').attr('class', 'rotulo-cinza').style('font-size', '11px').attr('text-anchor', 'middle')
+    .attr('x', d => x(d.ano) + x.bandwidth() / 2).attr('y', d => y(d.transporte_mil_t) - 5).text(d => milhoes(d.transporte_mil_t));
+}
+
+// Gráfico 4: poeira fina (MP2,5) por estação de medição
+function desenharAr() {
+  marcarBotoes('f-local', 'local', estado.local);
+  const dados = DADOS.qualidade_ar
+    .filter(r => estado.local === 'todos' || (estado.local === 'capital' ? r.municipio === 'São Paulo' : r.municipio !== 'São Paulo'))
+    .slice().sort((a, b) => b.mp25 - a.mp25 || a.estacao.localeCompare(b.estacao));
+  const acima = dados.filter(d => d.mp25 > PADRAO_ESTADO).length, pior = dados[0];
+  const onde = estado.local === 'todos' ? 'locais medidos' : estado.local === 'capital' ? 'locais da capital' : 'locais fora da capital';
+  escreverFrase('r-ar', ['Não. ', acima + ' de ' + dados.length + ' ' + onde, ' ficaram acima do padrão do estado em 2024. O pior foi ' + pior.estacao + ', com ' + pior.mp25 + ' µg/m³. ', 'Todos passaram do limite da OMS', '.']);
+  const alturaLinha = 34, topo = 22;
+  const [svg, L] = novoGrafico($('g-ar'), topo + dados.length * alturaLinha, 'Média anual de poeira fina (MP2,5) por estação de medição em 2024');
+  const reserva = larguraTexto(svg, ['23 µg/m³'], 'rotulo-cinza') + 10;
+  const x = d3.scaleLinear().domain([0, 25]).range([0, L - reserva]);
+  const fundo = topo + dados.length * alturaLinha;
+  const g = svg.selectAll('g.linha').data(dados).join('g').attr('class', 'linha').attr('transform', (d, i) => `translate(0,${topo + i * alturaLinha})`);
+  g.append('text').attr('class', 'rotulo').style('font-size', '13px').attr('y', 12).text(d => d.estacao + (d.municipio !== 'São Paulo' && !d.estacao.startsWith(d.municipio) ? ' (' + d.municipio + ')' : ''));
+  g.append('rect').attr('y', 17).attr('height', 11).attr('rx', 2).attr('width', d => x(d.mp25)).style('fill', d => (d.mp25 > PADRAO_ESTADO ? 'var(--vermelho)' : 'var(--neutro)'));
+  g.append('text').attr('class', 'rotulo-cinza').attr('x', d => x(d.mp25) + 6).attr('y', 27).text(d => d.mp25 + ' µg/m³');
+  [[PADRAO_ESTADO, 'var(--laranja)', 'padrão do estado: 17'], [LIMITE_OMS, 'var(--verde)', 'OMS: 5']].forEach(([v, cor, texto]) => {
+    // linha tracejada só na altura das barras, para não passar por cima dos nomes
+    svg.append('g').selectAll('line').data(dados).join('line').attr('x1', x(v)).attr('x2', x(v)).attr('y1', (d, i) => topo + i * alturaLinha + 15).attr('y2', (d, i) => topo + i * alturaLinha + 30).style('stroke', cor).style('stroke-width', 1.5).style('stroke-dasharray', '3 3');
+    const t = svg.append('text').attr('class', 'rotulo-cinza').attr('y', 12).style('fill', cor).style('font-weight', 600).text(texto);
+    const w = t.node().getComputedTextLength();
+    t.attr('x', Math.max(0, Math.min(L - w, x(v) - w / 2)));
+  });
+}
+
+// Simulador (fatores do Ipea)
+function desenharSimulador() {
+  const dist = Math.max(0, +$('s-dist').value || 0), dias = Math.min(7, Math.max(0, +$('s-dias').value || 0));
+  const de = $('s-de').value, para = $('s-para').value;
+  const fator = new Map(DADOS.fatores.map(m => [m.modo, m.g_co2_por_passageiro_km]));
+  const kmPorAno = dist * 2 * dias * SEMANAS; // ida e volta
+  const hoje = kmPorAno * fator.get(de) / 1000, depois = kmPorAno * fator.get(para) / 1000, diferenca = hoje - depois;
+  if (de === para) escreverFrase('s-texto', ['Escolha dois meios de transporte diferentes para comparar.']);
+  else if (diferenca > 0) escreverFrase('s-texto', ['Trocando ' + COM_ARTIGO[de] + ' ' + COM_PELO[para] + ', você deixa de emitir ', kg(diferenca) + ' de CO₂ por ano', '. É o que ' + f0(Math.max(1, diferenca / KG_POR_ARVORE)) + ' árvores absorvem em um ano.']);
+  else if (diferenca < 0) escreverFrase('s-texto', ['Com essa troca você passaria a emitir ', kg(-diferenca) + ' de CO₂ a mais', ' por ano.']);
+  else escreverFrase('s-texto', ['Nenhum dos dois emite CO₂ direto.']);
+  const dados = [{ nome: 'Hoje: ' + de, v: hoje, cor: 'var(--neutro)' }, { nome: 'Depois: ' + para, v: depois, cor: 'var(--verde)' }];
+  const [svg, L] = novoGrafico($('g-sim'), 92, 'Emissão por ano hoje e depois da troca');
+  const reserva = larguraTexto(svg, ['00.000 kg por ano'], 'rotulo-cinza') + 10;
+  const x = d3.scaleLinear().domain([0, Math.max(1, hoje, depois)]).range([0, L - reserva]);
+  const g = svg.selectAll('g').data(dados).join('g').attr('transform', (d, i) => `translate(0,${i * 46})`);
+  g.append('text').attr('class', 'rotulo').attr('y', 14).text(d => d.nome);
+  g.append('rect').attr('y', 20).attr('height', 14).attr('rx', 2).attr('width', d => Math.max(2, x(d.v))).style('fill', d => d.cor);
+  g.append('text').attr('class', 'rotulo-cinza').attr('x', d => Math.max(2, x(d.v)) + 6).attr('y', 31).text(d => kg(d.v) + ' por ano');
+}
+
+function atualizarTudo() { desenharNumeros(); desenharViagens(); desenharVeiculos(); desenharAnos(); desenharAr(); desenharSimulador(); }
+montarControles();
+atualizarTudo();
+let espera; window.addEventListener('resize', () => { clearTimeout(espera); espera = setTimeout(atualizarTudo, 150); });
+</script>
+</body>
+</html>
